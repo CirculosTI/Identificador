@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferramentas Musicais</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script 
+        src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.0/vexflow-min.js"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"
+        onerror="handleLibraryLoadError()">
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .note-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-weight: 500;
+            color: white;
+            margin: 0 2px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.1s ease-in-out, background-color 0.2s;
+        }
+        .note-badge:hover {
+            transform: scale(1.1);
+        }
+        .piano {
+            display: flex;
+            position: relative;
+            padding-top: 10px;
+        }
+        .key {
+            border: 1px solid #000;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .white-key {
+            width: 40px;
+            height: 180px;
+            background-color: white;
+        }
+        .black-key {
+            width: 24px;
+            height: 120px;
+            background-color: #333;
+            position: absolute;
+            top: 10px;
+            z-index: 1;
+        }
+        .black-key.c, .black-key.f { margin-left: -12px; }
+        .black-key.d, .black-key.g, .black-key.a { margin-left: -12px; }
+        .key .note-highlight, .key .note-highlight-dot {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+        .key .note-highlight {
+            bottom: 10px;
+            width: 24px;
+            height: 24px;
+            opacity: 0.8;
+        }
+        .key .note-highlight-dot {
+            bottom: 10px;
+            width: 20px;
+            height: 20px;
+            background-color: #34d399;
+            opacity: 0.9;
+        }
+        .diagram-wrapper {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .chord-diagram {
+            position: relative;
+            display: inline-block;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 10px;
+        }
+        .chord-diagram .fret-number {
+            position: absolute;
+            left: -20px;
+            top: 20px;
+            font-size: 12px;
+            color: #555;
+        }
+        .chord-diagram .finger-dot {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background-color: #34d399;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            transform: translate(-50%, -50%);
+            transition: background-color 0.2s;
+        }
+        .chord-diagram .barre {
+            position: absolute;
+            height: 18px;
+            background-color: #34d399;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            padding-left: 8px;
+            transform: translateY(-50%);
+            transition: background-color 0.2s;
+        }
+        .instrument-neck {
+             background: #f0ece2;
+             border-radius: 5px;
+             display: inline-block;
+             padding: 5px 0;
+        }
+        .instrument-nut {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            background: linear-gradient(to right, #f3d18a, #e7c06d);
+            padding: 0 10px;
+            border-top-left-radius: 8px;
+            border-bottom-left-radius: 8px;
+        }
+        .open-string-name {
+            color: #6b4623;
+            font-weight: bold;
+            font-size: 12px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+        }
+        .instrument-string {
+            display: flex;
+            position: relative;
+            height: 24px;
+            align-items: center;
+        }
+        .instrument-string::before {
+            content: '';
+            position: absolute;
+            left: 0; right: 0;
+            height: 2px;
+            background-image: linear-gradient(to right, #d3d3d3, #a9a9a9, #d3d3d3);
+            box-shadow: 0 1px 1px rgba(0,0,0,0.2);
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 0;
+            border-radius: 1px;
+        }
+        .fret {
+            width: 50px;
+            height: 24px;
+            border-right: 2px solid #b0b0b0;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 1;
+        }
+        .fret:first-child {
+            border-left: 6px solid #e7c06d;
+        }
+        .scale-block {
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .scale-block:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <header class="bg-white shadow-md">
+        <nav class="container mx-auto px-6 py-3">
+            <div class="flex justify-center items-center">
+                <div class="inline-flex rounded-lg shadow-sm border border-gray-200">
+                    <button id="nav-intervals" class="nav-btn bg-emerald-500 text-white px-6 py-2 rounded-l-lg font-medium">Intervalos</button>
+                    <button id="nav-chords" class="nav-btn bg-white text-gray-700 px-6 py-2 font-medium border-l border-gray-200">Acordes</button>
+                    <button id="nav-scales" class="nav-btn bg-white text-gray-700 px-6 py-2 rounded-r-lg font-medium border-l border-gray-200">Escalas</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex items-center justify-center py-8">
+        
+        <!-- FERRAMENTA DE INTERVALOS (INICIO) -->
+        <div id="intervals-tool" class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg text-center w-full max-w-4xl mx-4">
+             <h1 class="text-3xl font-bold text-gray-800 mb-4">Identificador de Intervalos</h1>
+             <div id="interval-result-note" class="text-7xl font-bold text-emerald-500 my-6 h-20"></div>
+             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+                <select id="interval-root-note" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="interval-octave" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="3">Oitava 3</option> <option value="4" selected>Oitava 4</option> <option value="5">Oitava 5</option>
+                </select>
+                <select id="interval-accidental" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="b">♭</option> <option value="" selected>♮</option> <option value="#">#</option>
+                </select>
+                <select id="interval-type" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="interval-direction" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="asc">Ascendente</option> <option value="desc">Descendente</option>
+                </select>
+                <select id="interval-display-type" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="melodic">Melódico</option> <option value="harmonic">Harmônico</option>
+                </select>
+             </div>
+             <div id="interval-note-names" class="mb-6 h-10 flex items-center justify-center"></div>
+             <div class="flex justify-center items-center flex-wrap gap-4 mb-6">
+                <div id="interval-view-switcher" class="inline-flex rounded-lg shadow-sm border">
+                    <button data-view="notation" class="view-btn bg-emerald-500 text-white px-4 py-2 rounded-l-lg">Notação</button>
+                    <button data-view="piano" class="view-btn bg-white text-gray-700 px-4 py-2">Piano</button>
+                    <button data-view="guitar" class="view-btn bg-white text-gray-700 px-4 py-2 rounded-r-lg">Guitarra</button>
+                </div>
+                <button id="interval-play-button" class="flex items-center gap-2 px-4 py-2 bg-sky-500 text-white rounded-lg shadow-sm">Tocar</button>
+             </div>
+             <div id="interval-visualization-container" class="mt-4 min-h-[220px] w-full flex justify-center items-center overflow-x-auto"></div>
+        </div>
+
+        <!-- FERRAMENTA DE ACORDES (INICIO) -->
+        <div id="chords-tool" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-lg text-center w-full max-w-4xl mx-4">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Identificador de Acordes</h1>
+            <div id="chord-name-display" class="text-7xl font-bold text-emerald-500 my-4 h-20"></div>
+            <div class="flex justify-center items-center gap-4 mb-4">
+                <select id="chord-root-note" class="w-full max-w-[120px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="chord-accidental" class="w-full max-w-[120px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="b">♭</option> <option value="" selected>♮</option> <option value="#">#</option>
+                </select>
+                <select id="chord-quality" class="w-full max-w-[160px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="chord-inversion" class="w-full max-w-[160px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div class="mb-6 h-10 flex items-center justify-center">
+                 <span class="text-gray-500 mr-2">Notas:</span>
+                 <div id="chord-note-names" class="flex"></div>
+            </div>
+            <div class="flex justify-center items-center flex-wrap gap-4 mb-6">
+                <div id="chord-view-switcher" class="inline-flex rounded-lg shadow-sm border">
+                    <button data-view="notation" class="view-btn bg-emerald-500 text-white px-4 py-2 rounded-l-lg">Notação</button>
+                    <button data-view="piano" class="view-btn bg-white text-gray-700 px-4 py-2">Piano</button>
+                    <button data-view="guitar" class="view-btn bg-white text-gray-700 px-4 py-2">Guitarra</button>
+                    <button data-view="ukelele" class="view-btn bg-white text-gray-700 px-4 py-2 rounded-r-lg">Ukelele</button>
+                </div>
+                <button id="chord-play-button" class="flex items-center gap-2 px-4 py-2 bg-sky-500 text-white rounded-lg shadow-sm">Tocar acorde</button>
+            </div>
+            <div id="chord-visualization-container" class="mt-4 min-h-[220px] w-full flex justify-center items-center overflow-x-auto"></div>
+        </div>
+
+        <!-- FERRAMENTA DE ESCALAS (INICIO) -->
+        <div id="scales-tool" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-lg text-center w-full max-w-4xl mx-4">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Identificador de Escalas</h1>
+            <div id="scale-name-display" class="text-4xl font-bold text-emerald-500 my-4 h-12 flex items-center justify-center"></div>
+             <div class="flex justify-center items-center gap-4 mb-4">
+                <select id="scale-root-note" class="w-full max-w-[120px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="scale-accidental" class="w-full max-w-[120px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="b">♭</option> <option value="" selected>♮</option> <option value="#">#</option>
+                </select>
+                <select id="scale-type" class="w-full max-w-[200px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                <select id="scale-direction" class="w-full max-w-[160px] p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500">
+                    <option value="asc">Ascendente</option> <option value="desc">Descendente</option>
+                </select>
+            </div>
+            <div id="scale-note-names-wrapper" class="mb-6 h-10 flex items-center justify-center">
+                 <span class="text-gray-500 mr-2">Notas:</span>
+                 <div id="scale-note-names" class="flex flex-wrap justify-center"></div>
+            </div>
+            <div class="flex justify-center items-center flex-wrap gap-4 mb-6">
+                <div id="scale-view-switcher" class="inline-flex rounded-lg shadow-sm border">
+                    <button data-view="notation" class="view-btn bg-emerald-500 text-white px-4 py-2 rounded-l-lg">Notação</button>
+                    <button data-view="piano" class="view-btn bg-white text-gray-700 px-4 py-2">Piano</button>
+                    <button data-view="guitar" class="view-btn bg-white text-gray-700 px-4 py-2">Guitarra</button>
+                    <button data-view="ukelele" class="view-btn bg-white text-gray-700 px-4 py-2 rounded-r-lg">Ukelele</button>
+                </div>
+                <button id="scale-play-button" class="flex items-center gap-2 px-4 py-2 bg-sky-500 text-white rounded-lg shadow-sm">Tocar escala</button>
+                <button id="scale-relative-button" class="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg shadow-sm">Escala Relativa</button>
+            </div>
+            <div id="scale-visualization-container" class="mt-4 min-h-[220px] w-full flex flex-col justify-center items-center"></div>
+        </div>
+
+    </main>
+    
+    <script>
+        // --- DEFINIÇÕES GLOBAIS ---
+        const NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        const CIFRA_TO_SOLFEGE = { 'C': 'Dó', 'D': 'Ré', 'E': 'Mi', 'F': 'Fá', 'G': 'Sol', 'A': 'Lá', 'B': 'Si' };
+        const NOTE_VALUES = { 'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'G#': 8, 'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11 };
+        const VALUE_TO_NOTE_SHARP = {0:'C', 1:'C#', 2:'D', 3:'D#', 4:'E', 5:'F', 6:'F#', 7:'G', 8:'G#', 9:'A', 10:'A#', 11:'B'};
+        const VALUE_TO_NOTE_FLAT = {0:'C', 1:'Db', 2:'D', 3:'Eb', 4:'E', 5:'F', 6:'Gb', 7:'G', 8:'Ab', 9:'A', 10:'Bb', 11:'B'};
+        const INTERVALS = {'1J':{s:0,d:0},'2m':{s:1,d:1},'2M':{s:2,d:1},'3m':{s:3,d:2},'3M':{s:4,d:2},'4J':{s:5,d:3},'4A':{s:6,d:3},'5J':{s:7,d:4},'6m':{s:8,d:5},'6M':{s:9,d:5},'7m':{s:10,d:6},'7M':{s:11,d:6},'8J':{s:12,d:7},'9m':{s:13,d:8},'9M':{s:14,d:8},'11J':{s:17,d:10},'13m':{s:20,d:12},'13M':{s:21,d:12}};
+        const INTERVAL_NAMES = {'1J':'Uníssono Justo','2m':'Segunda menor','2M':'Segunda Maior','3m':'Terça menor','3M':'Terça Maior','4J':'Quarta Justa','4A':'Trítono','5J':'Quinta Justa','6m':'Sexta menor','6M':'Sexta Maior','7m':'Sétima menor','7M':'Sétima Maior','8J':'Oitava Justa','9m':'Nona menor','9M':'Nona Maior','11J':'Décima Primeira Justa','13m':'Décima Terceira menor','13M':'Décima Terceira Maior'};
+        const CHORD_FORMULAS = { 'M': { name: 'maior', intervals: [{s:0,d:0},{s:4,d:2},{s:7,d:4}] }, 'm': { name: 'menor', intervals: [{s:0,d:0},{s:3,d:2},{s:7,d:4}] }, 'dim': { name: 'diminuto', intervals: [{s:0,d:0},{s:3,d:2},{s:6,d:4}] }, 'aug': { name: 'aumentado', intervals: [{s:0,d:0},{s:4,d:2},{s:8,d:4}] }, '7': { name: 'com 7ª', intervals: [{s:0,d:0},{s:4,d:2},{s:7,d:4},{s:10,d:6}] }, 'M7': { name: 'com 7ªM', intervals: [{s:0,d:0},{s:4,d:2},{s:7,d:4},{s:11,d:6}] }, 'm7': { name: 'menor com 7ª', intervals: [{s:0,d:0},{s:3,d:2},{s:7,d:4},{s:10,d:6}] }, 'sus2': { name: 'sus2', intervals: [{s:0,d:0},{s:2,d:1},{s:7,d:4}] }, 'sus4': { name: 'sus4', intervals: [{s:0,d:0},{s:5,d:3},{s:7,d:4}] } };
+        const SCALE_FORMULAS = { 'major': { name: 'Maior', intervals: [{s:0,d:0},{s:2,d:1},{s:4,d:2},{s:5,d:3},{s:7,d:4},{s:9,d:5},{s:11,d:6},{s:12,d:7}] }, 'harmonicMajor': { name: 'Maior Harmônica', intervals: [{s:0,d:0},{s:2,d:1},{s:4,d:2},{s:5,d:3},{s:7,d:4},{s:8,d:5},{s:11,d:6},{s:12,d:7}] }, 'melodicMajor': { name: 'Maior Melódica (Jazz)', intervals: [{s:0,d:0},{s:2,d:1},{s:4,d:2},{s:5,d:3},{s:7,d:4},{s:8,d:5},{s:10,d:6},{s:12,d:7}] }, 'minor': { name: 'Menor Natural', intervals: [{s:0,d:0},{s:2,d:1},{s:3,d:2},{s:5,d:3},{s:7,d:4},{s:8,d:5},{s:10,d:6},{s:12,d:7}] }, 'harmonicMinor': { name: 'Menor Harmônica', intervals: [{s:0,d:0},{s:2,d:1},{s:3,d:2},{s:5,d:3},{s:7,d:4},{s:8,d:5},{s:11,d:6},{s:12,d:7}] }, 'melodicMinor': { name: 'Menor Melódica (Jazz)', intervals: [{s:0,d:0},{s:2,d:1},{s:3,d:2},{s:5,d:3},{s:7,d:4},{s:9,d:5},{s:11,d:6},{s:12,d:7}] }, 'pentaMajor': { name: 'Pentatônica Maior', intervals: [{s:0,d:0},{s:2,d:1},{s:4,d:2},{s:7,d:4},{s:9,d:5},{s:12,d:7}] }, 'pentaMinor': { name: 'Pentatônica Menor', intervals: [{s:0,d:0},{s:3,d:2},{s:5,d:3},{s:7,d:4},{s:10,d:6},{s:12,d:7}] } };
+        const GUITAR_VOICINGS = { 'C_M': [ { startFret: 1, frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0] }, { startFret: 3, frets: [-1, 3, 5, 5, 5, 3], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 3 } } ], 'Csharp_M': [ { startFret: 4, frets: [-1, 4, 6, 6, 6, 4], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 4 } } ], 'D_M': [ { startFret: 1, frets: [-1, -1, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] }, { startFret: 5, frets: [-1, 5, 7, 7, 7, 5], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 5 } } ], 'E_M': [ { startFret: 1, frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0] } ], 'F_M': [ { startFret: 1, frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], barre: { from: 0, to: 5, fret: 1 } } ], 'G_M': [ { startFret: 1, frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] }, { startFret: 3, frets: [3, 5, 5, 4, 3, 3], fingers: [1, 3, 4, 2, 1, 1], barre: { from: 0, to: 5, fret: 3 } } ], 'A_M': [ { startFret: 1, frets: [-1, 0, 2, 2, 2, 0], fingers: [0, 0, 1, 2, 3, 0] } ], 'B_M': [ { startFret: 2, frets: [-1, 2, 4, 4, 4, 2], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 2 } } ], 'C_m': [ { startFret: 3, frets: [-1, 3, 5, 5, 4, 3], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 3 } } ], 'Csharp_m': [ { startFret: 4, frets: [-1, 4, 6, 6, 5, 4], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 4 } } ], 'D_m': [ { startFret: 1, frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1] } ], 'E_m': [ { startFret: 1, frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0] } ], 'F_m': [ { startFret: 1, frets: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1], barre: { from: 0, to: 5, fret: 1 } } ], 'G_m': [ { startFret: 3, frets: [3, 5, 5, 3, 3, 3], fingers: [1, 3, 4, 1, 1, 1], barre: { from: 0, to: 5, fret: 3 } } ], 'A_m': [ { startFret: 1, frets: [-1, 0, 2, 2, 1, 0], fingers: [0, 0, 2, 3, 1, 0] } ], 'B_m': [ { startFret: 2, frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], barre: { from: 1, to: 4, fret: 2 } } ], 'C_7': [ { startFret: 1, frets: [-1, 3, 2, 3, 1, 0], fingers: [0, 3, 2, 4, 1, 0] } ], 'D_7': [ { startFret: 1, frets: [-1, -1, 0, 2, 1, 2], fingers: [0, 0, 0, 2, 1, 3] } ], 'E_7': [ { startFret: 1, frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0] } ], 'F_7': [ { startFret: 1, frets: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1], barre: { from: 0, to: 5, fret: 1 } } ], 'G_7': [ { startFret: 1, frets: [3, 2, 0, 0, 0, 1], fingers: [3, 2, 0, 0, 0, 1] } ], 'A_7': [ { startFret: 1, frets: [-1, 0, 2, 0, 2, 0], fingers: [0, 0, 2, 0, 3, 0] } ], 'B_7': [ { startFret: 1, frets: [-1, 2, 1, 2, 0, 2], fingers: [0, 2, 1, 3, 0, 4] } ], 'C_aug': [ { startFret: 1, frets: [-1, -1, 1, 1, 1, -1], fingers: [0,0,1,1,1,0], barre: {from: 2, to: 4, fret: 1}}], 'G_aug': [ { startFret: 1, frets: [3, 2, 1, 0, 0, 3], fingers: [3,2,1,0,0,4]}], 'D_aug': [ { startFret: 1, frets: [-1, -1, 0, 3, 3, 2], fingers: [0,0,0,2,3,1]}], 'A_aug': [ { startFret: 1, frets: [-1, 0, 3, 2, 2, 1], fingers: [0,0,3,1,2,4]}], 'E_aug': [ { startFret: 1, frets: [0, 3, 2, 1, 1, 0], fingers: [0,3,2,1,1,0]}], 'B_aug': [ { startFret: 1, frets: [-1, 2, 1, 0, 0, -1], fingers: [0, 3, 2, 0, 0, 0] } ] };
+        const UKELELE_VOICINGS = { 'C_M': [ { startFret: 1, frets: [0, 0, 0, 3], fingers: [0, 0, 0, 3] } ], 'D_M': [ { startFret: 1, frets: [2, 2, 2, 0], fingers: [1, 2, 3, 0] } ], 'E_M': [ { startFret: 1, frets: [4, 4, 4, 2], fingers: [2, 3, 4, 1] } ], 'F_M': [ { startFret: 1, frets: [2, 0, 1, 0], fingers: [2, 0, 1, 0] } ], 'G_M': [ { startFret: 1, frets: [0, 2, 3, 2], fingers: [0, 1, 3, 2] } ], 'A_M': [ { startFret: 1, frets: [2, 1, 0, 0], fingers: [2, 1, 0, 0] } ], 'B_M': [ { startFret: 1, frets: [4, 3, 2, 2], fingers: [3, 2, 1, 1], barre: { from: 2, to: 3, fret: 2 } } ], 'C_m': [ { startFret: 1, frets: [0, 3, 3, 3], fingers: [0, 1, 2, 3] } ], 'D_m': [ { startFret: 1, frets: [2, 2, 1, 0], fingers: [2, 3, 1, 0] } ], 'E_m': [ { startFret: 1, frets: [0, 4, 3, 2], fingers: [0, 3, 2, 1] } ], 'F_m': [ { startFret: 1, frets: [1, 0, 1, 3], fingers: [1, 0, 2, 4] } ], 'G_m': [ { startFret: 1, frets: [0, 2, 3, 1], fingers: [0, 2, 3, 1] } ], 'A_m': [ { startFret: 1, frets: [2, 0, 0, 0], fingers: [1, 0, 0, 0] } ], 'B_m': [ { startFret: 1, frets: [4, 2, 2, 2], fingers: [3, 1, 1, 1], barre: { from: 1, to: 3, fret: 2 } } ], 'C_7': [ { startFret: 1, frets: [0, 0, 0, 1], fingers: [0, 0, 0, 1] } ], 'D_7': [ { startFret: 1, frets: [2, 2, 2, 3], fingers: [1, 1, 1, 2], barre: { from: 0, to: 2, fret: 2 } } ], 'E_7': [ { startFret: 1, frets: [1, 2, 0, 2], fingers: [1, 2, 0, 3] } ], 'F_7': [ { startFret: 1, frets: [2, 3, 1, 3], fingers: [2, 3, 1, 4] } ], 'G_7': [ { startFret: 1, frets: [0, 2, 1, 2], fingers: [0, 2, 1, 3] } ], 'A_7': [ { startFret: 1, frets: [0, 1, 0, 0], fingers: [0, 1, 0, 0] } ], 'B_7': [ { startFret: 1, frets: [2, 3, 2, 2], fingers: [1, 2, 1, 1], barre: { from: 0, to: 3, fret: 2 } } ], 'C_aug': [ { startFret: 1, frets: [1, 0, 0, 3], fingers: [2,0,0,4] } ], 'G_aug': [ { startFret: 1, frets: [0, 3, 3, 2], fingers: [0,2,3,1] } ], 'D_aug': [ { startFret: 1, frets: [3, 2, 2, 1], fingers: [4,2,3,1] } ], 'A_aug': [ { startFret: 1, frets: [2, 1, 1, 0], fingers: [3,1,2,0] } ], 'E_aug': [ { startFret: 1, frets: [1, 4, 4, 3], fingers: [1,3,4,2] } ], 'B_aug': [ { startFret: 1, frets: [3, 2, 2, 1], fingers: [3,1,2,1] } ] };
+        const FLATS_TO_SHARPS = { 'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#' };
+        const RELATIVE_PAIRS = {'major':'minor', 'harmonicMajor':'harmonicMinor', 'melodicMajor':'melodicMinor', 'minor':'major', 'harmonicMinor':'harmonicMajor', 'melodicMinor':'melodicMajor'};
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let libraryLoadError = false;
+        let audioCtx, pianoBuffer, guitarBuffer, isLoadingSamples = false;
+        let intervalsCurrentView = 'notation', chordsCurrentView = 'notation', scalesCurrentView = 'notation';
+        let currentIntervalNotes = [], currentChordNotes = [], currentScaleNotes = [];
+
+        // --- DOM ELEMENTS ---
+        const navIntervals = document.getElementById('nav-intervals'), navChords = document.getElementById('nav-chords'), navScales = document.getElementById('nav-scales');
+        const intervalsTool = document.getElementById('intervals-tool'), chordsTool = document.getElementById('chords-tool'), scalesTool = document.getElementById('scales-tool');
+        const iRoot = document.getElementById('interval-root-note'), iOctave = document.getElementById('interval-octave'), iAcc = document.getElementById('interval-accidental'), iType = document.getElementById('interval-type'), iDir = document.getElementById('interval-direction'), iDisplay = document.getElementById('interval-display-type'), iResult = document.getElementById('interval-result-note'), iNames = document.getElementById('interval-note-names'), iSwitcher = document.getElementById('interval-view-switcher'), iPlay = document.getElementById('interval-play-button'), iViz = document.getElementById('interval-visualization-container');
+        const cRoot = document.getElementById('chord-root-note'), cAcc = document.getElementById('chord-accidental'), cQuality = document.getElementById('chord-quality'), cInversion = document.getElementById('chord-inversion'), cName = document.getElementById('chord-name-display'), cNames = document.getElementById('chord-note-names'), cSwitcher = document.getElementById('chord-view-switcher'), cPlay = document.getElementById('chord-play-button'), cViz = document.getElementById('chord-visualization-container');
+        const sRoot = document.getElementById('scale-root-note'), sAcc = document.getElementById('scale-accidental'), sType = document.getElementById('scale-type'), sDir = document.getElementById('scale-direction'), sName = document.getElementById('scale-name-display'), sNames = document.getElementById('scale-note-names'), sNamesWrapper = document.getElementById('scale-note-names-wrapper'), sSwitcher = document.getElementById('scale-view-switcher'), sPlay = document.getElementById('scale-play-button'), sRelative = document.getElementById('scale-relative-button'), sViz = document.getElementById('scale-visualization-container');
+
+        // --- INICIALIZAÇÃO E NAVEGAÇÃO ---
+        function handleLibraryLoadError() { libraryLoadError = true; }
+        
+        function switchTool(tool) {
+            [intervalsTool, chordsTool, scalesTool].forEach(t => t.classList.add('hidden'));
+            [navIntervals, navChords, navScales].forEach(n => { n.classList.remove('bg-emerald-500', 'text-white'); n.classList.add('bg-white', 'text-gray-700'); });
+            
+            let toolEl, navEl;
+            if (tool === 'intervals') { toolEl = intervalsTool; navEl = navIntervals; }
+            else if (tool === 'chords') { toolEl = chordsTool; navEl = navChords; }
+            else { toolEl = scalesTool; navEl = navScales; }
+
+            toolEl.classList.remove('hidden');
+            navEl.classList.add('bg-emerald-500', 'text-white');
+            navEl.classList.remove('bg-white', 'text-gray-700');
+        }
+
+        // --- LÓGICA DE ÁUDIO (COMPARTILHADA) ---
+        function initAudio() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                isLoadingSamples = true;
+                [iPlay, cPlay, sPlay].forEach(btn => btn.disabled = true);
+                Promise.all([
+                    fetch('https://tonejs.github.io/audio/salamander/C4.mp3').then(r=>r.arrayBuffer()),
+                    fetch('https://tonejs.github.io/audio/guitar-nylon/A3.mp3').then(r=>r.arrayBuffer())
+                ]).then(([pBuff, gBuff]) => Promise.all([audioCtx.decodeAudioData(pBuff), audioCtx.decodeAudioData(gBuff)]))
+                  .then(([p, g]) => {
+                    pianoBuffer = p; guitarBuffer = g; isLoadingSamples = false;
+                    [iPlay, cPlay, sPlay].forEach(btn => btn.disabled = false);
+                }).catch(e => { console.error("Erro ao carregar samples:", e); isLoadingSamples = false; });
+            } catch (e) { console.error("Web Audio API not supported"); }
+        }
+        function noteToMidi(note) { const n = note.match(/[a-gA-G]/)[0], a = note.match(/[#b]+/g)?.[0] || '', o = parseInt(note.match(/\d+/)[0]); let v = NOTE_VALUES[n]; for (const c of a) { if (c === '#') v++; if (c === 'b') v--; } return 12 * (o + 1) + v; }
+        function midiToFrequency(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+        function playNote(frequency, duration, startTime, instrument) {
+            if (!audioCtx || !pianoBuffer || !guitarBuffer) return;
+            let sampleBuffer = (instrument === 'piano') ? pianoBuffer : guitarBuffer;
+            const source = audioCtx.createBufferSource(); source.buffer = sampleBuffer;
+            let baseFreq = instrument === 'piano' ? midiToFrequency(60) : midiToFrequency(57);
+            source.playbackRate.value = frequency / baseFreq;
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(0.7, audioCtx.currentTime + startTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTime + duration);
+            source.connect(gainNode); gainNode.connect(audioCtx.destination);
+            source.start(audioCtx.currentTime + startTime);
+        }
+
+        // --- LÓGICA GENÉRICA DE NOTAS ---
+        function buildNotes(rootNote, rootAcc, formula) {
+            let rootVal = NOTE_VALUES[rootNote];
+            if (rootAcc === '#') rootVal = (rootVal + 1) % 12;
+            if (rootAcc === 'b') rootVal = (rootVal + 11) % 12;
+            
+            const rootIndex = NOTES.indexOf(rootNote);
+
+            return formula.intervals.map(interval => {
+                const expectedNoteValue = (rootVal + interval.s) % 12;
+                const letterIndex = (rootIndex + interval.d) % 7;
+                const noteLetter = NOTES[letterIndex];
+                
+                const naturalNoteValue = NOTE_VALUES[noteLetter];
+                let difference = expectedNoteValue - naturalNoteValue;
+
+                if (difference > 6) difference -= 12;
+                if (difference < -6) difference += 12;
+
+                let accidental = '';
+                if (difference === 1) accidental = '#';
+                else if (difference === -1) accidental = 'b';
+                else if (difference === 2) accidental = '##';
+                else if (difference === -2) accidental = 'bb';
+                
+                const noteName = noteLetter + accidental;
+                return { name: noteName, value: expectedNoteValue };
+            });
+        }
+        
+        // --- LÓGICA DE DESTAQUE (HOVER) ---
+        function addBadgeListeners(container, vizContainer) {
+            container.querySelectorAll('.note-badge').forEach(badge => {
+                const noteName = badge.dataset.noteName;
+                const originalColor = badge.dataset.originalColor;
+                
+                badge.addEventListener('mouseover', () => {
+                    // Highlight VexFlow
+                    vizContainer.querySelectorAll(`[data-vex-note="${noteName}"]`).forEach(el => {
+                        el.querySelectorAll('path').forEach(p => p.style.fill = '#f59e0b');
+                    });
+                    // Highlight Instruments
+                    vizContainer.querySelectorAll(`[data-note-name="${noteName}"]`).forEach(el => {
+                        el.style.backgroundColor = '#f59e0b';
+                    });
+                });
+
+                badge.addEventListener('mouseout', () => {
+                    // Un-highlight VexFlow
+                    vizContainer.querySelectorAll(`[data-vex-note="${noteName}"]`).forEach(el => {
+                        el.querySelectorAll('path').forEach(p => p.style.fill = 'black');
+                    });
+                    // Un-highlight Instruments
+                    vizContainer.querySelectorAll(`[data-note-name="${noteName}"]`).forEach(el => {
+                        el.style.backgroundColor = el.dataset.originalColor;
+                    });
+                });
+            });
+        }
+        function addVizHoverListeners(vizContainer, namesContainer) {
+            vizContainer.addEventListener('mouseover', (e) => {
+                const target = e.target.closest('[data-note-name], [data-vex-note]');
+                if (target) {
+                    const noteName = target.dataset.noteName || target.dataset.vexNote;
+                    const badge = namesContainer.querySelector(`[data-note-name="${noteName}"]`);
+                    if (badge) {
+                        badge.style.backgroundColor = '#f59e0b'; // amber-500
+                        badge.style.transform = 'scale(1.1)';
+                    }
+                }
+            });
+            vizContainer.addEventListener('mouseout', (e) => {
+                const target = e.target.closest('[data-note-name], [data-vex-note]');
+                if (target) {
+                    const noteName = target.dataset.noteName || target.dataset.vexNote;
+                    const badge = namesContainer.querySelector(`[data-note-name="${noteName}"]`);
+                    if (badge) {
+                        badge.style.backgroundColor = badge.dataset.originalColor;
+                        badge.style.transform = 'scale(1)';
+                    }
+                }
+            });
+        }
+
+
+        // --- LÓGICA DO IDENTIFICADOR DE INTERVALOS ---
+        function populateIntervalSelectors() {
+            NOTES.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=CIFRA_TO_SOLFEGE[n];if(n==='C')o.selected=true;iRoot.appendChild(o)});
+            for(const k in INTERVAL_NAMES){const o=document.createElement('option');o.value=k;o.textContent=INTERVAL_NAMES[k];if(k==='3M')o.selected=true;iType.appendChild(o)}
+        }
+        function convertCifraToSolfegeDisplay(cifraName) {
+            const noteLetter = cifraName.match(/[a-gA-G]/)[0];
+            const accidental = cifraName.substring(noteLetter.length);
+            const solfegeName = CIFRA_TO_SOLFEGE[noteLetter];
+            return `${solfegeName}${accidental.replace('b','♭').replace('#','♯')}`;
+        }
+        function updateInterval() {
+            const root=iRoot.value, acc=iAcc.value, key=iType.value, dir=iDir.value, oct=parseInt(iOctave.value);
+            const startNoteName=root+acc, interval=INTERVALS[key];
+            let startVal=NOTE_VALUES[root]; if(acc==='#')startVal=(startVal+1)%12; if(acc==='b')startVal=(startVal+11)%12;
+            let endVal = dir==='asc' ? (startVal+interval.s)%12 : (startVal-interval.s+12)%12;
+            let rootIdx=NOTES.indexOf(root);
+            
+            const startAbsDiatonic = oct * 7 + rootIdx;
+            const endAbsDiatonic = dir === 'asc' ? startAbsDiatonic + interval.d : startAbsDiatonic - interval.d;
+            const endOct = Math.floor(endAbsDiatonic / 7);
+            const endIdx = endAbsDiatonic < 0 ? (endAbsDiatonic % 7 + 7) % 7 : endAbsDiatonic % 7;
+
+            const endLetter=NOTES[endIdx];
+            let reqVal=NOTE_VALUES[endLetter], diff=endVal-reqVal; if(diff<-6)diff+=12; if(diff>6)diff-=12;
+            let endAcc=''; if(diff===1||diff===-11)endAcc='#'; if(diff===-1||diff===11)endAcc='b'; if(diff===2)endAcc='##'; if(diff===-2)endAcc='bb';
+            const endNoteName=endLetter+endAcc;
+            iResult.textContent=convertCifraToSolfegeDisplay(endNoteName);
+            iNames.innerHTML=`<div class="note-badge bg-sky-500" data-note-name="${startNoteName}" data-original-color="#0ea5e9">${convertCifraToSolfegeDisplay(startNoteName)}</div> <div class="note-badge bg-emerald-500" data-note-name="${endNoteName}" data-original-color="#10b981">${convertCifraToSolfegeDisplay(endNoteName)}</div>`;
+            
+            currentIntervalNotes = [{name: startNoteName, octave: oct}, {name: endNoteName, octave: endOct}];
+            updateIntervalVisualization();
+            addBadgeListeners(iNames, iViz);
+        }
+        function updateIntervalVisualization() {
+            const [start, end] = currentIntervalNotes;
+            iViz.innerHTML = '';
+            if (intervalsCurrentView === 'notation') drawIntervalStaff(start, end);
+            if (intervalsCurrentView === 'piano') drawIntervalPiano(start, end);
+            if (intervalsCurrentView === 'guitar') drawIntervalGuitar(start, end);
+        }
+        function playInterval() {
+            if (!audioCtx) initAudio();
+            if (isLoadingSamples) return;
+            const instrument = intervalsCurrentView === 'guitar' ? 'guitar' : 'piano';
+            const [start, end] = currentIntervalNotes;
+            const freq1 = midiToFrequency(noteToMidi(start.name + start.octave));
+            const freq2 = midiToFrequency(noteToMidi(end.name + end.octave));
+            if (iDisplay.value === 'harmonic') {
+                playNote(freq1, 1.2, 0, instrument); playNote(freq2, 1.2, 0, instrument);
+            } else {
+                playNote(freq1, 0.6, 0, instrument); playNote(freq2, 0.6, 0.6, instrument);
+            }
+        }
+        
+        // --- LÓGICA DO IDENTIFICADOR DE ACORDES ---
+        function populateChordSelectors() {
+            NOTES.forEach(n=>{const o=document.createElement('option'); o.value=n; o.textContent=n; if(n==='C')o.selected=true; cRoot.appendChild(o)});
+            for(const key in CHORD_FORMULAS){const o=document.createElement('option'); o.value=key; o.textContent=CHORD_FORMULAS[key].name; if(key==='M')o.selected=true; cQuality.appendChild(o)};
+        }
+        function updateChord() {
+            const root=cRoot.value, acc=cAcc.value, key=cQuality.value;
+            const formula=CHORD_FORMULAS[key];
+            
+            let symbol = root + acc;
+            if (key === 'aug') {
+                symbol += '#5';
+            } else if (key !== 'M') {
+                symbol += key;
+            }
+
+            cName.textContent = symbol.replace('b','♭').replace('#','♯');
+            const notes = buildNotes(root, acc, formula);
+            
+            // Populate inversion dropdown
+            cInversion.innerHTML = '';
+            const inversionNames = ['Posição Fundamental', '1ª Inversão', '2ª Inversão', '3ª Inversão'];
+            for(let i=0; i<notes.length; i++){
+                const o = document.createElement('option');
+                o.value = i;
+                o.textContent = inversionNames[i];
+                cInversion.appendChild(o);
+            }
+
+            let lastLetterIndex = -1, oct=4;
+            let fundamentalNotes = notes.map(note => {
+                const currentLetterIndex = NOTES.indexOf(note.name.charAt(0));
+                if(currentLetterIndex < lastLetterIndex && lastLetterIndex !== -1) oct++;
+                lastLetterIndex = currentLetterIndex;
+                return { name: note.name, octave: oct, value: note.value };
+            });
+
+            // Apply inversion
+            const inversion = parseInt(cInversion.value);
+            currentChordNotes = [...fundamentalNotes];
+            for(let i=0; i<inversion; i++){
+                let noteToInvert = currentChordNotes.shift();
+                noteToInvert.octave++;
+                currentChordNotes.push(noteToInvert);
+            }
+
+            cNames.innerHTML = currentChordNotes.map(n => `<div class="note-badge bg-emerald-500" data-note-name="${n.name}" data-original-color="#10b981">${n.name.replace('b','♭').replace('#','♯')}</div>`).join('');
+            let voicingRoot = root + acc;
+            if(FLATS_TO_SHARPS[voicingRoot]) voicingRoot = FLATS_TO_SHARPS[voicingRoot];
+            const voicingKey = voicingRoot.replace('#', 'sharp') + '_' + key;
+            updateChordVisualization(voicingKey);
+            addBadgeListeners(cNames, cViz);
+        }
+        function updateChordVisualization(voicingKey) {
+            cViz.innerHTML = '';
+            const inversion = parseInt(cInversion.value);
+
+            if (chordsCurrentView === 'notation') drawChordStaff(currentChordNotes);
+            if (chordsCurrentView === 'piano') drawChordPiano(currentChordNotes);
+            
+            if(chordsCurrentView === 'guitar' || chordsCurrentView === 'ukelele') {
+                if(inversion > 0) {
+                     drawScaleInstrument(cViz, currentChordNotes, chordsCurrentView);
+                } else {
+                     drawInstrumentDiagrams(voicingKey, chordsCurrentView);
+                }
+            }
+        }
+        function playChord() {
+            if (!audioCtx) initAudio();
+            if (isLoadingSamples) return;
+            const instrument = (chordsCurrentView === 'guitar' || chordsCurrentView === 'ukelele') ? 'guitar' : 'piano';
+            currentChordNotes.forEach(note => playNote(midiToFrequency(noteToMidi(note.name + note.octave)), 1.5, 0, instrument));
+        }
+
+        // --- LÓGICA DO IDENTIFICADOR DE ESCALAS ---
+        function populateScaleSelectors() {
+            const allTones = document.createElement('option'); allTones.value = 'all'; allTones.textContent = 'Todos os tons'; sRoot.appendChild(allTones);
+            NOTES.forEach(n=>{const o=document.createElement('option'); o.value=n; o.textContent=CIFRA_TO_SOLFEGE[n]; if(n==='C')o.selected=true; sRoot.appendChild(o)});
+            for(const key in SCALE_FORMULAS){const o=document.createElement('option'); o.value=key; o.textContent=SCALE_FORMULAS[key].name; if(key==='major')o.selected=true; sType.appendChild(o)};
+        }
+        function updateScale() {
+            if (sRoot.value === 'all') {
+                displayAllScales();
+                return;
+            }
+            sAcc.disabled = false;
+            sPlay.disabled = false;
+            sRelative.disabled = false;
+            sNamesWrapper.style.display = 'flex';
+
+            const root = sRoot.value, acc = sAcc.value, key = sType.value;
+            let formula = SCALE_FORMULAS[key];
+            const rootFullName = root + acc;
+            sName.textContent = `${formula.name} de ${convertCifraToSolfegeDisplay(rootFullName)}`;
+            
+            const notes = buildNotes(root, acc, formula);
+            let ascNotesWithOctave = [];
+            let lastLetterIndex = NOTES.indexOf(notes[0].name.charAt(0));
+            let octave = 4;
+            notes.forEach(note => {
+                const currentLetterIndex = NOTES.indexOf(note.name.charAt(0));
+                if (currentLetterIndex < lastLetterIndex) {
+                    octave++;
+                }
+                lastLetterIndex = currentLetterIndex;
+                ascNotesWithOctave.push({ ...note, octave: octave });
+            });
+            currentScaleNotes = (sDir.value === 'desc') ? ascNotesWithOctave.reverse() : ascNotesWithOctave;
+            sNames.innerHTML = currentScaleNotes.map(n => `<div class="note-badge bg-emerald-500" data-note-name="${n.name}" data-original-color="#10b981">${convertCifraToSolfegeDisplay(n.name)}</div>`).join('');
+            updateScaleVisualization(sViz, currentScaleNotes);
+            addBadgeListeners(sNames, sViz);
+        }
+        function displayAllScales() {
+            sViz.innerHTML = '';
+            sName.textContent = '';
+            sNamesWrapper.style.display = 'none';
+            sAcc.disabled = true;
+            sPlay.disabled = true;
+            sRelative.disabled = true;
+
+            const scaleKey = sType.value;
+            const direction = sDir.value;
+
+            NOTES.forEach(root => {
+                const scaleBlock = document.createElement('div');
+                scaleBlock.className = 'scale-block w-full';
+                
+                let formula = SCALE_FORMULAS[scaleKey];
+                const scaleName = `${formula.name} de ${CIFRA_TO_SOLFEGE[root]}`;
+                const title = document.createElement('h3');
+                title.className = 'text-xl font-bold text-gray-700 mb-2';
+                title.textContent = scaleName;
+
+                const notes = buildNotes(root, '', formula);
+                let ascNotesWithOctave = [];
+                let lastLetterIndex = NOTES.indexOf(notes[0].name.charAt(0));
+                let octave = 4;
+                notes.forEach(note => {
+                    const currentLetterIndex = NOTES.indexOf(note.name.charAt(0));
+                    if (currentLetterIndex < lastLetterIndex) { octave++; }
+                    lastLetterIndex = currentLetterIndex;
+                    ascNotesWithOctave.push({ ...note, octave: octave });
+                });
+                
+                const finalNotes = (direction === 'desc') ? ascNotesWithOctave.reverse() : ascNotesWithOctave;
+
+                const vizDiv = document.createElement('div');
+                updateScaleVisualization(vizDiv, finalNotes, root);
+
+                scaleBlock.appendChild(title);
+                scaleBlock.appendChild(vizDiv);
+                sViz.appendChild(scaleBlock);
+            });
+        }
+        function updateScaleVisualization(container, notes, rootForSig) {
+            container.innerHTML = '';
+            const acc = rootForSig ? '' : sAcc.value;
+            if (scalesCurrentView === 'notation') drawScaleStaff(container, notes);
+            if (scalesCurrentView === 'piano') drawScalePiano(container, notes);
+            if (scalesCurrentView === 'guitar') drawScaleInstrument(container, notes, 'guitar');
+            if (scalesCurrentView === 'ukelele') drawScaleInstrument(container, notes, 'ukelele');
+        }
+        function playScale() {
+            if (!audioCtx) initAudio();
+            if (isLoadingSamples || sRoot.value === 'all') return;
+            const instrument = (scalesCurrentView === 'guitar' || scalesCurrentView === 'ukelele') ? 'guitar' : 'piano';
+            currentScaleNotes.forEach((note, index) => {
+                const noteFullName = note.name + note.octave;
+                playNote(midiToFrequency(noteToMidi(noteFullName)), 0.4, index * 0.4, instrument);
+            });
+        }
+        function findAndSetRelativeScale() {
+            const root = sRoot.value;
+            if (root === 'all') return;
+            const acc = sAcc.value;
+            const type = sType.value;
+            const relativeType = RELATIVE_PAIRS[type];
+            if (!relativeType) {
+                alert('Não há uma escala relativa comum para este tipo de escala.');
+                return;
+            }
+
+            let rootVal = NOTE_VALUES[root];
+            if (acc === '#') rootVal = (rootVal + 1) % 12;
+            if (acc === 'b') rootVal = (rootVal + 11) % 12;
+
+            let relativeRootVal;
+            if (type.includes('major')) {
+                relativeRootVal = (rootVal - 3 + 12) % 12; // Minor third down
+            } else {
+                relativeRootVal = (rootVal + 3) % 12; // Minor third up
+            }
+
+            const useFlats = ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb'].includes(root) || (root === 'C' && type.includes('minor'));
+            const relativeNoteName = useFlats ? VALUE_TO_NOTE_FLAT[relativeRootVal] : VALUE_TO_NOTE_SHARP[relativeRootVal];
+            
+            sRoot.value = relativeNoteName.charAt(0);
+            sAcc.value = relativeNoteName.length > 1 ? relativeNoteName.substring(1) : '';
+            sType.value = relativeType;
+            
+            updateScale();
+        }
+        
+        // --- FUNÇÕES DE DESENHO ---
+        function drawIntervalStaff(start, end) {
+            if (libraryLoadError || typeof Vex === 'undefined') return;
+            iViz.innerHTML = ''; const VF = Vex.Flow; const renderer = new VF.Renderer(iViz, VF.Renderer.Backends.SVG);
+            renderer.resize(320, 130); const context = renderer.getContext();
+            const stave = new VF.Stave(10, 10, 300); stave.addClef('treble').setContext(context).draw();
+            const startKey = start.name.toLowerCase().replace('##','x').replace('bb','bb') + '/' + start.octave;
+            const endKey = end.name.toLowerCase().replace('##','x').replace('bb','bb') + '/' + end.octave;
+            let notes = [];
+            
+            if(iDisplay.value === 'harmonic') {
+                 const chord = new VF.StaveNote({ clef: 'treble', keys: [startKey, endKey], duration: 'w' });
+                 if (start.name.length > 1) chord.addAccidental(0, new VF.Accidental(start.name.substring(1)));
+                 if (end.name.length > 1) chord.addAccidental(1, new VF.Accidental(end.name.substring(1)));
+                 chord.attrs.groups = [document.createElementNS('http://www.w3.org/2000/svg', 'g'), document.createElementNS('http://www.w3.org/2000/svg', 'g')];
+                 chord.attrs.groups[0].setAttribute('data-vex-note', start.name);
+                 chord.attrs.groups[1].setAttribute('data-vex-note', end.name);
+                 notes.push(chord);
+            } else {
+                const note1 = new VF.StaveNote({ clef: 'treble', keys: [startKey], duration: 'h' });
+                const note2 = new VF.StaveNote({ clef: 'treble', keys: [endKey], duration: 'h' });
+                if (start.name.length > 1) note1.addAccidental(0, new VF.Accidental(start.name.substring(1)));
+                if (end.name.length > 1) note2.addAccidental(0, new VF.Accidental(end.name.substring(1)));
+                note1.attrs.groups = [document.createElementNS('http://www.w3.org/2000/svg', 'g')];
+                note1.attrs.groups[0].setAttribute('data-vex-note', start.name);
+                note2.attrs.groups = [document.createElementNS('http://www.w3.org/2000/svg', 'g')];
+                note2.attrs.groups[0].setAttribute('data-vex-note', end.name);
+                notes.push(note1, note2);
+            }
+
+            const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).addTickables(notes);
+            new VF.Formatter().joinVoices([voice]).format([voice], 250);
+            voice.draw(context, stave);
+        }
+        function drawIntervalPiano(start, end) {
+            const piano = document.createElement('div'); piano.className = 'piano';
+            const whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], blackKeys = {'C#':'c','D#':'d','F#':'f','G#':'g','A#':'a'};
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach(keyLetter => {
+                    const key = document.createElement('div'); key.className = 'key white-key';
+                    const noteName = keyLetter + oct;
+                    if (noteName === start.name.replace('b','') + start.octave || noteName === end.name.replace('b','') + end.octave) {
+                        const highlight = document.createElement('div'); highlight.className = 'note-highlight';
+                        const isStart = noteName === start.name.replace('b','') + start.octave;
+                        highlight.style.backgroundColor = isStart ? '#0ea5e9' : '#10b981';
+                        highlight.dataset.originalColor = isStart ? '#0ea5e9' : '#10b981';
+                        highlight.dataset.noteName = isStart ? start.name : end.name;
+                        key.appendChild(highlight);
+                    }
+                    piano.appendChild(key);
+                });
+            }
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach((keyLetter, i) => {
+                     const blackKeyNote = Object.keys(blackKeys).find(k => k.startsWith(keyLetter));
+                     if(blackKeyNote) {
+                        const blackKey = document.createElement('div'); blackKey.className = `key black-key ${blackKeys[blackKeyNote]}`;
+                        blackKey.style.left = `${( (oct-3)*7 + i) * 40 + 28}px`;
+                        const noteName = blackKeyNote + oct;
+                        if (noteName === start.name.replace('b','#') + start.octave || noteName === end.name.replace('b','#') + end.octave) {
+                           const highlight = document.createElement('div'); highlight.className = 'note-highlight';
+                           const isStart = noteName === start.name.replace('b','#') + start.octave;
+                           highlight.style.backgroundColor = isStart ? '#0ea5e9' : '#10b981';
+                           highlight.dataset.originalColor = isStart ? '#0ea5e9' : '#10b981';
+                           highlight.dataset.noteName = isStart ? start.name : end.name;
+                           blackKey.appendChild(highlight);
+                        }
+                        piano.appendChild(blackKey);
+                     }
+                });
+            }
+            iViz.appendChild(piano);
+        }
+        function drawIntervalGuitar(start, end) { iViz.innerHTML = '<p class="text-gray-500">Visualização de guitarra para intervalos ainda não implementada.</p>'; }
+        function drawChordStaff(notes) {
+            if (libraryLoadError || typeof Vex === 'undefined') return;
+            cViz.innerHTML = ''; const VF=Vex.Flow, renderer=new VF.Renderer(cViz, VF.Renderer.Backends.SVG);
+            renderer.resize(320, 130); const context = renderer.getContext();
+            const stave = new VF.Stave(10, 10, 300); stave.addClef('treble').setContext(context).draw();
+            const vexKeys = notes.map(n => n.name.toLowerCase().replace('##','x').replace('bb','bb') + '/' + n.octave);
+            const chord = new VF.StaveNote({ clef: 'treble', keys: vexKeys, duration: 'w' });
+            
+            const chordSymbol = cName.textContent;
+            chord.addAnnotation(0, new VF.Annotation(chordSymbol).setVerticalJustification(VF.Annotation.VerticalJustify.TOP));
+
+            chord.attrs.groups = [];
+            notes.forEach((note, index) => { 
+                const acc = note.name.substring(1); 
+                if (acc) chord.addAccidental(index, new VF.Accidental(acc)); 
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('data-vex-note', note.name);
+                chord.attrs.groups.push(g);
+            });
+            const voice = new VF.Voice({num_beats: 4, beat_value: 4}).addTickables([chord]);
+            new VF.Formatter().joinVoices([voice]).format([voice], 250);
+            voice.draw(context, stave);
+        }
+        function drawChordPiano(notes) {
+            const piano = document.createElement('div'); piano.className = 'piano';
+            const whiteKeys = ['C','D','E','F','G','A','B'], blackKeys = {'C#':'c','D#':'d','F#':'f','G#':'g','A#':'a'};
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach(keyLetter => {
+                    const key = document.createElement('div'); key.className = 'key white-key';
+                    const noteMatch = notes.find(n => n.name.replace(/[#b]/g,'') === keyLetter && n.octave === oct);
+                    if (noteMatch) { 
+                        const dot = document.createElement('div'); dot.className = 'note-highlight-dot'; 
+                        dot.dataset.noteName = noteMatch.name;
+                        dot.dataset.originalColor = '#10b981';
+                        key.appendChild(dot); 
+                    }
+                    piano.appendChild(key);
+                });
+            }
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach((keyLetter, i) => {
+                     const blackKeyNote = Object.keys(blackKeys).find(k => k.startsWith(keyLetter));
+                     if(blackKeyNote) {
+                        const blackKey = document.createElement('div'); blackKey.className = `key black-key ${blackKeys[blackKeyNote]}`;
+                        blackKey.style.left = `${( (oct-3)*7 + i) * 40 + 28}px`;
+                        const noteMatch = notes.find(n => n.name.replace('b','#') === blackKeyNote && n.octave === oct);
+                        if (noteMatch) { 
+                            const dot = document.createElement('div'); dot.className = 'note-highlight-dot'; 
+                            dot.dataset.noteName = noteMatch.name;
+                            dot.dataset.originalColor = '#10b981';
+                            blackKey.appendChild(dot); 
+                        }
+                        piano.appendChild(blackKey);
+                     }
+                });
+            }
+            cViz.appendChild(piano);
+        }
+        function drawInstrumentDiagrams(chordName, instrument) {
+            const config = {
+                guitar: { container: cViz, voicingsDb: GUITAR_VOICINGS, stringCount: 6, svgWidth: 100, tuning: [64, 59, 55, 50, 45, 40] },
+                ukelele: { container: cViz, voicingsDb: UKELELE_VOICINGS, stringCount: 4, svgWidth: 70, tuning: [69, 64, 60, 67] }
+            };
+            const { container, voicingsDb, stringCount, svgWidth, tuning } = config[instrument];
+            const voicings = voicingsDb[chordName.replace('sharp', '_')] || [];
+            container.innerHTML = '';
+            if (voicings.length === 0) { container.innerHTML = `<p class="text-gray-500">Nenhuma digitação encontrada.</p>`; return; }
+            const wrapper = document.createElement('div'); wrapper.className = 'diagram-wrapper';
+            voicings.forEach(voicing => {
+                const diagramContainer = document.createElement('div'); diagramContainer.className = 'chord-diagram';
+                const height = 120, stringSpacing = 16, totalStringsWidth = (stringCount - 1) * stringSpacing;
+                let svg = `<svg width="${svgWidth}" height="${height}" viewBox="0 0 ${svgWidth} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+                const startX = (svgWidth - totalStringsWidth) / 2;
+                voicing.frets.forEach((fret, string) => { const xPos = string * stringSpacing + startX; if (fret === -1) svg += `<text x="${xPos}" y="12" font-size="14" fill="#555" text-anchor="middle">x</text>`; else if (fret === 0) svg += `<circle cx="${xPos}" cy="8" r="4" stroke="#555" stroke-width="1.5" fill="none" />`; });
+                for (let i = 0; i < stringCount; i++) svg += `<line x1="${i*stringSpacing+startX}" y1="20" x2="${i*stringSpacing+startX}" y2="110" stroke="#ccc" stroke-width="1"/>`;
+                for (let i = 0; i < 6; i++) svg += `<line x1="${startX}" y1="${20+i*18}" x2="${startX+totalStringsWidth}" y2="${20+i*18}" stroke="#aaa" stroke-width="${i===0?2.5:2}"/>`;
+                diagramContainer.innerHTML = svg + `</svg>`;
+                if(voicing.startFret > 1) { const fretNum = document.createElement('span'); fretNum.className = 'fret-number'; fretNum.textContent = voicing.startFret; diagramContainer.appendChild(fretNum); }
+                voicing.fingers.forEach((finger, string) => {
+                    const fret = voicing.frets[string];
+                    if (fret > 0 && finger > 0) {
+                        const noteVal = (tuning[string] + fret) % 12;
+                        const noteInfo = currentChordNotes.find(n => n.value === noteVal);
+                        const noteName = noteInfo ? noteInfo.name : '';
+                        const x = string * stringSpacing + startX; const y = (fret - voicing.startFret + 0.5) * 18 + 20;
+                        const dot = document.createElement('div'); dot.className = 'finger-dot'; 
+                        dot.style.left = `${x}px`; dot.style.top = `${y}px`; dot.textContent = finger;
+                        dot.dataset.noteName = noteName;
+                        dot.dataset.originalColor = '#10b981';
+                        diagramContainer.appendChild(dot);
+                    }
+                });
+                if (voicing.barre) {
+                    const y = (voicing.barre.fret - voicing.startFret + 0.5) * 18 + 20;
+                    const startXpos = voicing.barre.from * stringSpacing + startX; const endXpos = voicing.barre.to * stringSpacing + startX;
+                    const barreDiv = document.createElement('div'); barreDiv.className = 'barre';
+                    barreDiv.style.left = `${startXpos}px`; barreDiv.style.top = `${y}px`; barreDiv.style.width = `${endXpos - startXpos}px`; barreDiv.textContent = '1';
+                    diagramContainer.appendChild(barreDiv);
+                }
+                wrapper.appendChild(diagramContainer);
+            });
+            container.appendChild(wrapper);
+        }
+        function drawScaleStaff(container, notes, root, acc) {
+            if (libraryLoadError || typeof Vex === 'undefined') return;
+            container.innerHTML = ''; const VF = Vex.Flow, renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+            renderer.resize(450, 130); const context = renderer.getContext();
+            const stave = new VF.Stave(10, 10, 430);
+            stave.addClef('treble').setContext(context).draw();
+
+            const vexNotes = notes.map(note => {
+                const key = note.name.toLowerCase().replace('##','x').replace('bb','bb') + '/' + note.octave;
+                const vexNote = new VF.StaveNote({ keys: [key], duration: 'w' });
+                vexNote.attrs.groups = [document.createElementNS('http://www.w3.org/2000/svg', 'g')];
+                vexNote.attrs.groups[0].setAttribute('data-vex-note', note.name);
+                const acc = note.name.substring(1);
+                if (acc) vexNote.addAccidental(0, new VF.Accidental(acc));
+                return vexNote;
+            });
+            
+            const voice = new VF.Voice().setStrict(false).addTickables(vexNotes);
+            new VF.Formatter().joinVoices([voice]).format([voice], 400);
+            voice.draw(context, stave);
+        }
+        function drawScalePiano(container, notes) {
+             const piano = document.createElement('div'); piano.className = 'piano';
+            const whiteKeys = ['C','D','E','F','G','A','B'], blackKeys = {'C#':'c','D#':'d','F#':'f','G#':'g','A#':'a'};
+            const noteValues = notes.map(n => n.value);
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach(keyLetter => {
+                    const key = document.createElement('div'); key.className = 'key white-key';
+                    const noteVal = NOTE_VALUES[keyLetter];
+                    if (noteValues.includes(noteVal)) { 
+                        const dot = document.createElement('div'); dot.className = 'note-highlight-dot'; 
+                        const noteInfo = notes.find(n => n.value === noteVal);
+                        dot.dataset.noteName = noteInfo.name;
+                        dot.dataset.originalColor = '#10b981';
+                        key.appendChild(dot); 
+                    }
+                    piano.appendChild(key);
+                });
+            }
+            for (let oct = 3; oct <= 5; oct++) {
+                whiteKeys.forEach((keyLetter, i) => {
+                     const blackKeyNote = Object.keys(blackKeys).find(k => k.startsWith(keyLetter));
+                     if(blackKeyNote) {
+                        const blackKey = document.createElement('div'); blackKey.className = `key black-key ${blackKeys[blackKeyNote]}`;
+                        blackKey.style.left = `${( (oct-3)*7 + i) * 40 + 28}px`;
+                        const noteVal = NOTE_VALUES[blackKeyNote];
+                        if (noteValues.includes(noteVal)) { 
+                            const dot = document.createElement('div'); dot.className = 'note-highlight-dot'; 
+                             const noteInfo = notes.find(n => n.value === noteVal);
+                            dot.dataset.noteName = noteInfo.name;
+                            dot.dataset.originalColor = '#10b981';
+                            blackKey.appendChild(dot); 
+                        }
+                        piano.appendChild(blackKey);
+                     }
+                });
+            }
+            container.appendChild(piano);
+        }
+        function drawScaleInstrument(container, notes, instrument) {
+             const config = {
+                guitar: { stringCount: 6, tuning: [64, 59, 55, 50, 45, 40], openStrings: ['Mi', 'Si', 'Sol', 'Ré', 'Lá', 'Mi'] },
+                ukelele: { stringCount: 4, tuning: [69, 64, 60, 67], openStrings: ['Lá', 'Mi', 'Dó', 'Sol'] } //GCEA
+            };
+            const { stringCount, tuning, openStrings } = config[instrument];
+            container.innerHTML = '';
+            const neckContainer=document.createElement('div'); neckContainer.className='flex';
+            const nut=document.createElement('div'); nut.className='instrument-nut';
+            openStrings.forEach(name=>{const el=document.createElement('div'); el.className='open-string-name'; el.textContent=name; nut.appendChild(el)});
+            neckContainer.appendChild(nut);
+            const neck=document.createElement('div'); neck.className='instrument-neck';
+            const noteValues = notes.map(n => n.value);
+
+            tuning.forEach(openNoteMidi => {
+                const stringDiv = document.createElement('div'); stringDiv.className = 'instrument-string';
+                for (let fret = 0; fret <= 12; fret++) {
+                    const fretDiv = document.createElement('div'); fretDiv.className = 'fret';
+                    const currentNoteValue = (openNoteMidi + fret) % 12;
+                    if (noteValues.includes(currentNoteValue)) {
+                        const dot = document.createElement('div'); dot.className = 'finger-dot';
+                        const noteInfo = notes.find(n => n.value === currentNoteValue);
+                        dot.textContent = noteInfo.name.replace('b','♭').replace('#','♯').charAt(0);
+                        dot.dataset.noteName = noteInfo.name;
+                        dot.dataset.originalColor = '#10b981';
+                        fretDiv.appendChild(dot);
+                    }
+                    stringDiv.appendChild(fretDiv);
+                }
+                neck.appendChild(stringDiv);
+            });
+            neckContainer.appendChild(neck);
+            container.appendChild(neckContainer);
+        }
+
+        // --- INICIALIZAÇÃO GERAL ---
+        window.onload = () => {
+            if (libraryLoadError) {
+                [iViz, cViz, sViz].forEach(el => el.innerHTML = '<p class="text-red-500">Erro: Não foi possível carregar a biblioteca.</p>');
+                return;
+            }
+            // Navegação
+            navIntervals.addEventListener('click', () => switchTool('intervals'));
+            navChords.addEventListener('click', () => switchTool('chords'));
+            navScales.addEventListener('click', () => switchTool('scales'));
+            
+            // Setup Hover Listeners
+            addVizHoverListeners(iViz, iNames);
+            addVizHoverListeners(cViz, cNames);
+            addVizHoverListeners(sViz, sNames);
+
+            // Setup
+            populateIntervalSelectors();
+            [iRoot, iOctave, iAcc, iType, iDir, iDisplay].forEach(el => el.addEventListener('change', updateInterval));
+            iPlay.addEventListener('click', playInterval);
+            iSwitcher.addEventListener('click', e => { if(e.target.tagName !== 'BUTTON') return; intervalsCurrentView = e.target.dataset.view; iSwitcher.querySelectorAll('button').forEach(btn => { btn.classList.remove('bg-emerald-500', 'text-white'); btn.classList.add('bg-white', 'text-gray-700'); }); e.target.classList.add('bg-emerald-500', 'text-white'); updateInterval(); });
+            updateInterval();
+            
+            populateChordSelectors();
+            [cRoot, cAcc, cQuality, cInversion].forEach(el => el.addEventListener('change', updateChord));
+            cPlay.addEventListener('click', playChord);
+            cSwitcher.addEventListener('click', e => { if(e.target.tagName !== 'BUTTON') return; chordsCurrentView = e.target.dataset.view; updateChord(); cSwitcher.querySelectorAll('button').forEach(btn => { btn.classList.remove('bg-emerald-500', 'text-white'); btn.classList.add('bg-white', 'text-gray-700'); }); e.target.classList.add('bg-emerald-500', 'text-white'); });
+            updateChord();
+
+            populateScaleSelectors();
+            [sRoot, sAcc, sType, sDir].forEach(el => el.addEventListener('change', updateScale));
+            sPlay.addEventListener('click', playScale);
+            sRelative.addEventListener('click', findAndSetRelativeScale);
+            sSwitcher.addEventListener('click', e => { if(e.target.tagName !== 'BUTTON') return; scalesCurrentView = e.target.dataset.view; updateScale(); sSwitcher.querySelectorAll('button').forEach(btn => { btn.classList.remove('bg-emerald-500', 'text-white'); btn.classList.add('bg-white', 'text-gray-700'); }); e.target.classList.add('bg-emerald-500', 'text-white'); });
+            updateScale();
+        };
+    </script>
+</body>
+</html>
+
